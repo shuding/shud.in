@@ -1,5 +1,3 @@
-import { connection } from 'next/server'
-
 import { alternates } from '@/app/_site'
 
 import { getEntries } from './_store'
@@ -10,9 +8,12 @@ export const metadata = {
   alternates: alternates('/guestbook'),
 }
 
+// Served static, and rebuilt when the entries change: signing and moderating
+// call `revalidatePath('/guestbook')`. The hourly fallback catches edits made
+// directly in Redis.
+export const revalidate = 3600
+
 export default async function Page() {
-  // Always render on request so new entries show up without a redeploy.
-  await connection()
   const entries = await getEntries()
 
   return (

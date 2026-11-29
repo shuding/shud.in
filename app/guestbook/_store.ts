@@ -9,6 +9,7 @@
 
 import { randomUUID } from 'node:crypto'
 import { Redis } from '@upstash/redis'
+import { unstable_rethrow } from 'next/navigation'
 
 import { collapseBlankLines } from './_sanitize'
 
@@ -37,6 +38,22 @@ function getRedis() {
   return (redis ??= Redis.fromEnv())
 }
 
+// The public list is read through a cacheable client, so the guestbook page
+// can be static: its read is cached with the page and refreshed by
+// `revalidatePath('/guestbook')` or the page's hourly `revalidate`. Writes
+// and the manage page use the uncached client above.
+let cachedRedis: Redis | null = null
+function getCachedRedis() {
+  if (!process.env.KV_REST_API_URL || !process.env.KV_REST_API_TOKEN) {
+    return null
+  }
+  return (cachedRedis ??= new Redis({
+    url: process.env.KV_REST_API_URL,
+    token: process.env.KV_REST_API_TOKEN,
+    cache: 'force-cache',
+  }))
+}
+
 function isStoredEntry(value: unknown): value is StoredEntry {
   if (!value || typeof value !== 'object') return false
   const entry = value as Record<string, unknown>
@@ -47,13 +64,16 @@ function isStoredEntry(value: unknown): value is StoredEntry {
 
 // Never return `email` from here: these objects are sent to the client.
 export async function getEntries(): Promise<GuestbookEntry[]> {
-  const client = getRedis()
+  const client = getCachedRedis()
   if (!client) return []
 
   let items: Record<string, unknown> | null
   try {
     items = await client.hgetall(KEY)
   } catch (err) {
+    // Let Next.js's own errors through (like a page that can't render
+    // statically), so they're never mistaken for an empty guestbook.
+    unstable_rethrow(err)
     console.error('Failed to read guestbook:', err)
     return []
   }

@@ -1,7 +1,7 @@
 'use server'
 
 import { headers } from 'next/headers'
-import { refresh } from 'next/cache'
+import { revalidatePath } from 'next/cache'
 import { after } from 'next/server'
 import { checkRateLimit } from '@vercel/firewall'
 
@@ -87,8 +87,8 @@ export async function sign(
         (err) => console.error('Failed to send guestbook notification:', err),
       ),
     )
-    // Re-render the page so the new entry shows up in the list.
-    refresh()
+    // Rebuild the static page; this also shows the new entry right away.
+    revalidatePath('/guestbook')
     return { status: 'success' }
   } catch (err) {
     console.error(err)

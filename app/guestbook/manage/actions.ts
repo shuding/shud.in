@@ -1,6 +1,6 @@
 'use server'
 
-import { refresh } from 'next/cache'
+import { refresh, revalidatePath } from 'next/cache'
 
 import { deleteEntry, setEntryHidden } from '../_store'
 import { verifyManageSignature } from '../_manage-link'
@@ -17,6 +17,8 @@ export async function setHidden(formData: FormData) {
   const id = getVerifiedId(formData)
   if (!id) return
   await setEntryHidden(id, formData.get('hidden') === 'true')
+  // Rebuild the static guestbook, and refresh this manage page.
+  revalidatePath('/guestbook')
   refresh()
 }
 
@@ -24,5 +26,6 @@ export async function remove(formData: FormData) {
   const id = getVerifiedId(formData)
   if (!id) return
   await deleteEntry(id)
+  revalidatePath('/guestbook')
   refresh()
 }
