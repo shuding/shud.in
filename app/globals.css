@@ -132,11 +132,11 @@ del {
   font-weight: 600;
 }
 
-/* Chinese posts are ragged on phones, where justified lines get uneven gaps
-   between characters; wider screens keep the justification. */
-@media (width < 40rem) {
+/* Paragraphs are ragged-right everywhere except Chinese posts on wider
+   screens; on phones, justified CJK lines get uneven gaps between characters. */
+@media (width >= 40rem) {
   .font-zh p {
-    text-align: start;
+    text-align: justify;
   }
 }
 

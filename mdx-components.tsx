@@ -94,8 +94,7 @@ export const components: Record<
     )
   },
   strong: (props) => <strong className='font-bold' {...props} />,
-  // Justified; hyphenation (on `main`) keeps the word spacing even.
-  p: (props) => <p className='mt-7 text-justify' {...props} />,
+  p: (props) => <p className='mt-7 text-pretty' {...props} />,
   // The wrapper gives back the space that `text-box` trims off the quote, so
   // the text stays on the grid. See `.quote` in globals.css.
   blockquote: (props) => (
