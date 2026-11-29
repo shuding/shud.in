@@ -2,8 +2,11 @@ import { promises as fs } from 'fs'
 import Link from 'next/link'
 import path from 'path'
 
+import { alternates } from '@/app/_site'
+
 export const metadata = {
   title: 'Thoughts',
+  alternates: alternates('/thoughts'),
 }
 
 // In the future we can have a pagination here e.g. /1/*.mdx

@@ -19,6 +19,10 @@ export default withMDX()({
       ],
     },
   ],
+  // Markdown versions of articles (see app/md/[slug]/route.ts).
+  rewrites: async () => [
+    { source: '/thoughts/:slug.md', destination: '/md/:slug' },
+  ],
   redirects: async () => [
     {
       source: '/images',
