@@ -103,6 +103,19 @@ const monoExt = localFont({
   ],
 })
 
+// Chinese posts: Noto Serif SC (Source Han Serif's design), subset to the
+// characters they use by `scripts/subset-zh.py`. Only Chinese pages use it,
+// so it isn't preloaded.
+const zh = localFont({
+  src: [
+    { path: './_fonts/subset/serif-sc-400.woff2', weight: '400' },
+    { path: './_fonts/subset/serif-sc-600.woff2', weight: '600' },
+  ],
+  preload: false,
+  display: 'swap',
+  adjustFontFallback: false,
+})
+
 // PP Kyoto, the licensed serif. It isn't in this public repository: builds
 // that have `KYOTO_FONTS_URL` download it into public/fonts/kyoto/ (see
 // scripts/fetch-fonts.mjs). Without it, as in forks, the site keeps the
@@ -188,7 +201,8 @@ export default function RootLayout({
         <style>{`:root {
   --sans: ${sansCore.style.fontFamily}, ${sansExt.style.fontFamily};
   --serif: ${kyoto ? 'Kyoto, ' : ''}${serifCore.style.fontFamily}, ${serifExt.style.fontFamily};
-  --mono: ${monoCore.style.fontFamily}, ${monoExt.style.fontFamily};${
+  --mono: ${monoCore.style.fontFamily}, ${monoExt.style.fontFamily};
+  --zh: ${zh.style.fontFamily};${
     // Metrics for the quote trim in globals.css (Kyoto's, else Lora's).
     kyoto ? '\n  --serif-ascent: 1.16em;\n  --serif-descent: 0.44em;' : ''
   }

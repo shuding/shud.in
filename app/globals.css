@@ -126,6 +126,12 @@ del {
   text-decoration-thickness: 1px;
 }
 
+/* The Chinese serif is static, so headings need a real weight to use its
+   semibold (the weight utilities only set variation settings). */
+.font-zh :is(h1, h2, h3) {
+  font-weight: 600;
+}
+
 /* Quotes hang an opening quotation mark in the gutter, so their text stays
    aligned with the body. Consecutive quotes read as one: only the first gets
    a mark. A blockquote that isn't a quotation opts out: see `.transcript`.
