@@ -148,6 +148,14 @@ export const metadata: Metadata = {
   },
   // Show the Open Graph image as a large card on X.
   twitter: { card: 'summary_large_image' },
+  // Lets feed readers find the feed from any page.
+  alternates: {
+    types: {
+      'application/rss+xml': [
+        { url: 'https://shud.in/feed.xml', title: 'Shu Ding' },
+      ],
+    },
+  },
 }
 
 export const viewport: Viewport = {
