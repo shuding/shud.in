@@ -66,7 +66,7 @@ function ArticleList({
             className='group flex gap-1 -mx-2 px-2 justify-between items-center focus-visible:outline focus-visible:outline-rurikon-400 focus-visible:rounded-xs focus-visible:outline-dotted focus-visible:text-rurikon-600'
             draggable={false}
           >
-            <span className='block text-rurikon-500 group-hover:text-rurikon-700 group-focus-visible:text-rurikon-700'>
+            <span className='block text-pretty text-rurikon-500 group-hover:text-rurikon-700 group-focus-visible:text-rurikon-700'>
               {item.title}
             </span>
             <span className='text-sm dot-leaders flex-1 text-rurikon-100 font-normal group-hover:text-rurikon-500 group-focus-visible:text-rurikon-500 transition-colors group-hover:transition-none leading-none' />
