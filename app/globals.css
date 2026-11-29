@@ -132,6 +132,13 @@ del {
   font-weight: 600;
 }
 
+/* In Chinese posts, quotes and italics use the same stack as the text
+   (Kyoto for Latin, the Chinese serif for everything else) instead of the
+   site serif, which has no Chinese and would fall back to a system font. */
+.font-zh :is(blockquote, i, em, .sidenote) {
+  font-family: var(--font-zh);
+}
+
 /* Quotes hang an opening quotation mark in the gutter, so their text stays
    aligned with the body. Consecutive quotes read as one: only the first gets
    a mark. A blockquote that isn't a quotation opts out: see `.transcript`.

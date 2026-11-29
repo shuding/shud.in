@@ -104,19 +104,6 @@ const monoExt = localFont({
   ],
 })
 
-// Chinese posts: Noto Serif SC (Source Han Serif's design), subset to the
-// characters they use by `scripts/subset-zh.py`. Only Chinese pages use it,
-// so it isn't preloaded.
-const zh = localFont({
-  src: [
-    { path: './_fonts/subset/serif-sc-400.woff2', weight: '400' },
-    { path: './_fonts/subset/serif-sc-600.woff2', weight: '600' },
-  ],
-  preload: false,
-  display: 'swap',
-  adjustFontFallback: false,
-})
-
 // PP Kyoto, the licensed serif. It isn't in this public repository: builds
 // that have `KYOTO_FONTS_URL` download it into public/fonts/kyoto/ (see
 // scripts/fetch-fonts.mjs). Without it, as in forks, the site keeps the
@@ -141,18 +128,34 @@ function loadKyoto(): KyotoFace[] | null {
 
 const kyoto = loadKyoto()
 
-const kyotoFontFaces = kyoto
-  ?.filter((face) => face.layer !== 'og')
-  .map(
-    (face) => `@font-face {
-  font-family: Kyoto;
+// Latin text in Chinese posts uses Kyoto too, through a family limited to
+// Latin letters, digits and basic punctuation. Dashes, quotes, ellipses and
+// the middle dot are left out, so they come from the Chinese serif at CJK
+// widths.
+const KYOTO_LATIN_RANGE = {
+  core: 'U+0020-007E, U+00A0',
+  ext: 'U+00A1-00B6, U+00B8-024F',
+} as const
+
+const fontFace = (family: string, face: KyotoFace, range: string) => `@font-face {
+  font-family: ${family};
   src: url(/fonts/kyoto/${face.file}) format('woff2');
   font-weight: ${face.weight};
   font-style: ${face.style};
   font-display: block;
-  unicode-range: ${face.unicodeRange};
-}`,
-  )
+  unicode-range: ${range};
+}`
+
+const kyotoFontFaces = kyoto
+  ?.filter((face) => face.layer !== 'og')
+  .flatMap((face) => [
+    fontFace('Kyoto', face, face.unicodeRange),
+    fontFace(
+      'KyotoLatin',
+      face,
+      KYOTO_LATIN_RANGE[face.layer as keyof typeof KYOTO_LATIN_RANGE],
+    ),
+  ])
   .join('\n')
 
 export const metadata: Metadata = {
@@ -205,7 +208,7 @@ export default function RootLayout({
   --sans: ${sansCore.style.fontFamily}, ${sansExt.style.fontFamily};
   --serif: ${kyoto ? 'Kyoto, ' : ''}${serifCore.style.fontFamily}, ${serifExt.style.fontFamily};
   --mono: ${monoCore.style.fontFamily}, ${monoExt.style.fontFamily};
-  --zh: ${zh.style.fontFamily};${
+  --zh: ${kyoto ? 'KyotoLatin, ' : ''}ShudSerifSC;${
     // Metrics for the quote trim in globals.css (Kyoto's, else Lora's).
     kyoto ? '\n  --serif-ascent: 1.16em;\n  --serif-descent: 0.44em;' : ''
   }
