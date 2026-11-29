@@ -11,6 +11,7 @@ import path from 'path'
 import 'katex/dist/katex.min.css'
 
 import Navbar from '@/components/navbar'
+import { AUTHOR, SITE } from './_site'
 import './globals.css'
 
 // Fonts are subset by `scripts/subset-fonts.py` (run manually) into a core
@@ -142,17 +143,19 @@ const kyotoFontFaces = kyoto
   .join('\n')
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE),
   title: {
     template: '%s - Shu Ding',
     default: 'Shu Ding',
   },
+  openGraph: { type: 'website', siteName: 'Shu Ding' },
   // Show the Open Graph image as a large card on X.
   twitter: { card: 'summary_large_image' },
   // Lets feed readers find the feed from any page.
   alternates: {
     types: {
       'application/rss+xml': [
-        { url: 'https://shud.in/feed.xml', title: 'Shu Ding' },
+        { url: `${SITE}/feed.xml`, title: 'Shu Ding' },
       ],
     },
   },
@@ -215,6 +218,18 @@ export default function RootLayout({
           </main>
         </div>
         <Analytics />
+        {/* Who the site is about, for search engines and agents. */}
+        <script
+          type='application/ld+json'
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': 'Person',
+              ...AUTHOR,
+              worksFor: { '@type': 'Organization', name: 'Vercel', url: 'https://vercel.com' },
+            }),
+          }}
+        />
       </body>
     </html>
   )

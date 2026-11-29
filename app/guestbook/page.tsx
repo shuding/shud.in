@@ -1,10 +1,13 @@
 import { connection } from 'next/server'
 
+import { alternates } from '@/app/_site'
+
 import { getEntries } from './_store'
 import { Guestbook } from './guestbook'
 
 export const metadata = {
   title: 'Guestbook',
+  alternates: alternates('/guestbook'),
 }
 
 export default async function Page() {

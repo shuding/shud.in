@@ -1,10 +1,7 @@
-import { promises as fs } from 'fs'
-import path from 'path'
+import { getArticles, SITE, type Article } from '@/app/_site'
 
 // RSS feed of the thoughts, generated at build time.
 export const dynamic = 'force-static'
-
-const SITE = 'https://shud.in'
 
 function escape(text: string) {
   return text
@@ -14,28 +11,10 @@ function escape(text: string) {
     .replace(/"/g, '&quot;')
 }
 
-// Article dates are written as YYYY.MM.DD.
-function toDate(date: string) {
-  const [year, month, day] = date.split('.').map(Number)
-  return new Date(Date.UTC(year, month - 1, day))
-}
-
 export async function GET() {
-  const dir = path.join(process.cwd(), 'app', 'thoughts', '_articles')
-  const items: { slug: string; title: string; description?: string; date: Date }[] = []
-
-  for (const file of await fs.readdir(dir)) {
-    if (!file.endsWith('.mdx')) continue
-    const { metadata } = await import(`../thoughts/_articles/${file}`)
-    if (metadata.draft || !metadata.date) continue
-    items.push({
-      slug: file.replace(/\.mdx$/, ''),
-      title: metadata.title,
-      description: metadata.description,
-      date: toDate(metadata.date),
-    })
-  }
-  items.sort((a, b) => b.date.getTime() - a.date.getTime())
+  const items = (await getArticles()).filter((item) => item.date) as (Article & {
+    date: Date
+  })[]
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
