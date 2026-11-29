@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Subset Noto Serif SC (Source Han Serif's design) per Chinese post: each post
-gets its own regular subset of the characters it uses, and a semibold subset
-of only its heading characters. A post loads ~60-200 KB instead of ~14 MB per
+gets its own regular subset of the characters it uses, and a bold subset of
+only its heading and bold-text characters. A post loads ~60-200 KB instead of ~14 MB per
 weight, and adding posts never makes the others heavier. Run manually after
 adding or editing a Chinese post:
 
@@ -29,8 +29,8 @@ from fontTools.ttLib import TTFont
 ROOT = os.path.join(os.path.dirname(__file__), '..')
 OUT = os.path.join(ROOT, 'public', 'fonts', 'zh')
 CACHE = os.path.join(tempfile.gettempdir(), 'shud-noto-serif-sc')
-WEIGHTS = [400, 600]
-CSS_URL = 'https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600'
+WEIGHTS = [400, 700]
+CSS_URL = 'https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700'
 
 FEATURES = ['kern', 'liga', 'locl', 'palt', 'halt', 'vert']
 # CJK symbols and punctuation, full-width forms, and the general punctuation
@@ -46,8 +46,8 @@ PUNCTUATION = (
 
 
 def chinese_posts():
-    """Yield (slug, text characters, heading characters) for each Chinese
-    post."""
+    """Yield (slug, text characters, bold characters) for each Chinese post.
+    Bold covers the title, headings and **strong** text."""
     for path in sorted(glob.glob(os.path.join(ROOT, 'app/thoughts/_articles/*.mdx'))):
         with open(path, encoding='utf-8') as f:
             text = f.read()
@@ -56,9 +56,10 @@ def chinese_posts():
         title = re.search(r"title:\s*[\"']([^\"']+)", text)
         headings = ''.join(re.findall(r'^#{1,3} (.+)$', text, re.M))
         headings += title.group(1) if title else ''
+        bold = headings + ''.join(re.findall(r'\*\*(.+?)\*\*', text))
         cjk = lambda s: {ord(c) for c in s if ord(c) >= 0x2E80}
         slug = os.path.basename(path)[: -len('.mdx')]
-        yield slug, cjk(text) | PUNCTUATION, cjk(headings) | PUNCTUATION
+        yield slug, cjk(text) | PUNCTUATION, cjk(bold) | PUNCTUATION
 
 
 def source_fonts():
@@ -103,8 +104,8 @@ def main():
     sources = source_fonts()
     for old in glob.glob(os.path.join(OUT, '*.woff2')):
         os.remove(old)
-    for slug, text, headings in chinese_posts():
-        for weight, chars in ((400, text), (600, headings)):
+    for slug, text, bold in chinese_posts():
+        for weight, chars in ((400, text), (700, bold)):
             data = build(sources[weight], chars)
             with open(os.path.join(OUT, f'{slug}-{weight}.woff2'), 'wb') as f:
                 f.write(data)

@@ -9,7 +9,7 @@ import { getArticleParams } from './params'
 
 // Chinese posts each have their own subsets of the Chinese serif, made by
 // `scripts/subset-zh.py`: the regular weight with the post's characters, the
-// semibold with its headings'. Without them the post uses the system font.
+// bold with its headings' and bold text's. Without them the post uses the system font.
 function chineseFontFaces(slug: string) {
   const file = (weight: number) => `/fonts/zh/${slug}-${weight}.woff2`
   const exists = (weight: number) =>
@@ -17,7 +17,7 @@ function chineseFontFaces(slug: string) {
   if (!exists(400)) return null
 
   preload(file(400), { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' })
-  return [400, 600]
+  return [400, 700]
     .filter(exists)
     .map(
       (weight) => `@font-face {
