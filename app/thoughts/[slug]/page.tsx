@@ -48,8 +48,7 @@ export default async function Page(props: {
 
   return (
     <div
-      // Justified only where lines are long enough to avoid rivers.
-      className={cn(metadata.chinese && 'sm:text-justify font-zh')}
+      className={cn(metadata.chinese && 'font-zh')}
       lang={metadata.chinese ? 'zh-Hans' : 'en'}
     >
       {fontFaces ? <style>{fontFaces}</style> : null}

@@ -132,6 +132,14 @@ del {
   font-weight: 600;
 }
 
+/* Chinese posts are ragged on phones, where justified lines get uneven gaps
+   between characters; wider screens keep the justification. */
+@media (width < 40rem) {
+  .font-zh p {
+    text-align: start;
+  }
+}
+
 /* In Chinese posts, quotes and italics use the same stack as the text
    (Kyoto for Latin, the Chinese serif for everything else) instead of the
    site serif, which has no Chinese and would fall back to a system font. */
