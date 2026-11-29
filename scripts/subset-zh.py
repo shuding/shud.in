@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Subset Noto Serif SC (Source Han Serif's design) to the characters used by
-the Chinese posts, so those pages load ~230 KB per weight instead of ~14 MB.
-Run manually after adding or editing a Chinese post:
+"""Subset Noto Serif SC (Source Han Serif's design) per Chinese post: each post
+gets its own regular subset of the characters it uses, and a semibold subset
+of only its heading characters. A post loads ~60-200 KB instead of ~14 MB per
+weight, and adding posts never makes the others heavier. Run manually after
+adding or editing a Chinese post:
 
     python3 -m pip install fonttools brotli
     python3 scripts/subset-zh.py
 
-Characters missing from the subset fall back to the system font, so a stale
-subset never breaks a page, it only looks mixed until this is re-run.
+A post without subsets, or with characters missing from them, falls back to
+the system font: it looks mixed until this is re-run, but never breaks.
 
 The source fonts are downloaded from Google Fonts (SIL Open Font License) into
 a temporary directory. The OFL asks modified copies not to use the original
@@ -25,24 +27,38 @@ from fontTools import subset
 from fontTools.ttLib import TTFont
 
 ROOT = os.path.join(os.path.dirname(__file__), '..')
-OUT = os.path.join(ROOT, 'app', '_fonts', 'subset')
+OUT = os.path.join(ROOT, 'public', 'fonts', 'zh')
 CACHE = os.path.join(tempfile.gettempdir(), 'shud-noto-serif-sc')
 WEIGHTS = [400, 600]
 CSS_URL = 'https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600'
 
 FEATURES = ['kern', 'liga', 'locl', 'palt', 'halt', 'vert']
-# CJK symbols and punctuation, and full-width forms.
-PUNCTUATION = set(range(0x3000, 0x3040)) | set(range(0xFF00, 0xFF66))
+# CJK symbols and punctuation, full-width forms, and the general punctuation
+# (dashes, quotes, ellipsis, middle dot) that Chinese text draws from this
+# font rather than the Latin one.
+PUNCTUATION = (
+    set(range(0x3000, 0x3040))
+    | set(range(0xFF00, 0xFF66))
+    | set(range(0x2010, 0x2028))
+    | set(range(0x2030, 0x203B))
+    | {0x00B7}
+)
 
 
-def chinese_characters():
-    chars = set()
-    for path in glob.glob(os.path.join(ROOT, 'app/thoughts/_articles/*.mdx')):
+def chinese_posts():
+    """Yield (slug, text characters, heading characters) for each Chinese
+    post."""
+    for path in sorted(glob.glob(os.path.join(ROOT, 'app/thoughts/_articles/*.mdx'))):
         with open(path, encoding='utf-8') as f:
             text = f.read()
-        if re.search(r'chinese:\s*true', text):
-            chars |= {ord(c) for c in text if ord(c) >= 0x2E80}
-    return chars | PUNCTUATION
+        if not re.search(r'chinese:\s*true', text):
+            continue
+        title = re.search(r"title:\s*[\"']([^\"']+)", text)
+        headings = ''.join(re.findall(r'^#{1,3} (.+)$', text, re.M))
+        headings += title.group(1) if title else ''
+        cjk = lambda s: {ord(c) for c in s if ord(c) >= 0x2E80}
+        slug = os.path.basename(path)[: -len('.mdx')]
+        yield slug, cjk(text) | PUNCTUATION, cjk(headings) | PUNCTUATION
 
 
 def source_fonts():
@@ -60,33 +76,39 @@ def source_fonts():
     return paths
 
 
+def build(source, chars):
+    font = TTFont(source, lazy=False)
+    options = subset.Options()
+    options.layout_features = FEATURES
+    options.hinting = False
+    options.name_IDs = [0, 1, 2, 3, 4, 5, 6, 13, 14, 16, 17]
+    options.name_languages = [0x409]
+    subsetter = subset.Subsetter(options)
+    subsetter.populate(unicodes=chars)
+    subsetter.subset(font)
+
+    for record in font['name'].names:
+        if record.nameID in (1, 3, 4, 6, 16, 17):
+            text = record.toUnicode().replace('Noto Serif SC', 'Shud Serif SC')
+            record.string = text.replace(' ', '') if record.nameID == 6 else text
+
+    font.flavor = 'woff2'
+    buffer = io.BytesIO()
+    font.save(buffer)
+    return buffer.getvalue()
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
-    chars = chinese_characters()
-    for weight, source in source_fonts().items():
-        font = TTFont(source, lazy=False)
-        options = subset.Options()
-        options.layout_features = FEATURES
-        options.hinting = False
-        options.name_IDs = [0, 1, 2, 3, 4, 5, 6, 13, 14, 16, 17]
-        options.name_languages = [0x409]
-        subsetter = subset.Subsetter(options)
-        subsetter.populate(unicodes=chars)
-        subsetter.subset(font)
-
-        for record in font['name'].names:
-            if record.nameID in (1, 3, 4, 6, 16, 17):
-                text = record.toUnicode().replace('Noto Serif SC', 'Shud Serif SC')
-                record.string = text.replace(' ', '') if record.nameID == 6 else text
-
-        font.flavor = 'woff2'
-        buffer = io.BytesIO()
-        font.save(buffer)
-        path = os.path.join(OUT, f'serif-sc-{weight}.woff2')
-        with open(path, 'wb') as f:
-            f.write(buffer.getvalue())
-        print(f'serif-sc-{weight}.woff2: {len(buffer.getvalue()) / 1024:.0f} KB, '
-              f'{len(set(font.getBestCmap()) & chars)} characters')
+    sources = source_fonts()
+    for old in glob.glob(os.path.join(OUT, '*.woff2')):
+        os.remove(old)
+    for slug, text, headings in chinese_posts():
+        for weight, chars in ((400, text), (600, headings)):
+            data = build(sources[weight], chars)
+            with open(os.path.join(OUT, f'{slug}-{weight}.woff2'), 'wb') as f:
+                f.write(data)
+            print(f'{slug}-{weight}.woff2: {len(data) / 1024:.0f} KB')
 
 
 if __name__ == '__main__':
