@@ -60,6 +60,28 @@ export const ogFonts = hasKyoto
       },
     ]
 
+// Chinese posts have their own TrueType subsets for the card, made by
+// `scripts/subset-zh.py`: the bold serif for the title and the regular one
+// for the description. Without them the card falls back to Satori's defaults.
+const zhFontPath = (slug: string, face: string) =>
+  path.join(process.cwd(), 'app', '_fonts', 'og', 'zh', `${slug}-${face}.ttf`)
+
+export function chineseOgFonts(slug: string) {
+  return (
+    [
+      ['bold', 'ShudSerifSC', 700],
+      ['regular', 'ShudSerifSC', 400],
+    ] as const
+  )
+    .filter(([face]) => existsSync(zhFontPath(slug, face)))
+    .map(([face, name, weight]) => ({
+      name,
+      data: readFileSync(zhFontPath(slug, face)),
+      weight,
+      style: 'normal' as const,
+    }))
+}
+
 type OgCardProps = {
   title: string
   description?: string
@@ -69,6 +91,9 @@ type OgCardProps = {
   collection?: string
   // The fallback card ends article titles with an arrow.
   arrow?: boolean
+  // Chinese posts set the title and description in the Chinese serif, with
+  // the site fonts for Latin text (see `chineseOgFonts`).
+  chinese?: boolean
 }
 
 export function OgCard(props: OgCardProps) {
@@ -88,7 +113,13 @@ function titleSize(title: string) {
   return 76
 }
 
-function KyotoCard({ title, description, author, collection }: OgCardProps) {
+function KyotoCard({
+  title,
+  description,
+  author,
+  collection,
+  chinese,
+}: OgCardProps) {
   // The card adds its own hanging quotation mark.
   const quote = description?.replace(/^[“"]|[”"]$/g, '')
   const size = titleSize(title)
@@ -127,6 +158,7 @@ function KyotoCard({ title, description, author, collection }: OgCardProps) {
               fontSize: QUOTE_SIZE,
               lineHeight: 1.45,
               color: QUOTE,
+              fontFamily: chinese ? 'Kyoto, ShudSerifSC' : 'Kyoto',
               textWrap: 'pretty',
               lineClamp: 3,
             }}
@@ -142,8 +174,10 @@ function KyotoCard({ title, description, author, collection }: OgCardProps) {
           flexShrink: 0,
           fontSize: size,
           fontWeight: 700,
-          lineHeight: 1.04,
-          letterSpacing: size * -0.025,
+          lineHeight: chinese ? 1.2 : 1.04,
+          // Chinese keeps its even character spacing.
+          letterSpacing: chinese ? 0 : size * -0.025,
+          fontFamily: chinese ? 'Kyoto, ShudSerifSC' : 'Kyoto',
           color: INK,
           maxWidth: 1000,
           textWrap: 'balance',
@@ -181,7 +215,7 @@ function KyotoCard({ title, description, author, collection }: OgCardProps) {
 }
 
 // The open-source card, used without the licensed fonts.
-function FallbackCard({ title, description, arrow }: OgCardProps) {
+function FallbackCard({ title, description, arrow, chinese }: OgCardProps) {
   return (
     <div
       style={{
@@ -205,7 +239,7 @@ function FallbackCard({ title, description, arrow }: OgCardProps) {
           maxWidth: 1000,
           textWrap: 'pretty',
           letterSpacing: -0.6,
-          fontFamily: 'Serif',
+          fontFamily: chinese ? 'Serif, ShudSerifSC' : 'Serif',
           marginLeft: -2,
         }}
       >
@@ -219,8 +253,8 @@ function FallbackCard({ title, description, arrow }: OgCardProps) {
             marginTop: 36,
             maxWidth: 900,
             lineHeight: 1.5,
-            letterSpacing: -0.2,
-            fontFamily: 'Inter',
+            letterSpacing: chinese ? 0 : -0.2,
+            fontFamily: chinese ? 'Inter, ShudSerifSC' : 'Inter',
           }}
         >
           {description}

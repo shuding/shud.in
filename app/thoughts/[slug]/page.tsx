@@ -7,22 +7,30 @@ import { alternates, AUTHOR, parseDate, SITE } from '@/app/_site'
 
 import { getArticleParams } from './params'
 
-// Chinese posts each have their own subsets of the Chinese serif, made by
-// `scripts/subset-zh.py`: the regular weight with the post's characters, the
-// bold with its headings' and bold text's. Without them the post uses the system font.
-function chineseFontFaces(slug: string) {
-  const file = (weight: number) => `/fonts/zh/${slug}-${weight}.woff2`
-  const exists = (weight: number) =>
-    existsSync(path.join(process.cwd(), 'public', file(weight)))
-  if (!exists(400)) return null
+// Chinese posts each have their own subsets, made by `scripts/subset-zh.py`:
+// the Chinese serif with the post's characters, and its bold with the
+// headings' and bold text's. Without them the post uses the system font.
+const CHINESE_FACES = [
+  { face: 'regular', family: 'ShudSerifSC', weight: 400 },
+  { face: 'bold', family: 'ShudSerifSC', weight: 700 },
+]
 
-  preload(file(400), { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' })
-  return [400, 700]
-    .filter(exists)
+function chineseFontFaces(slug: string) {
+  const file = (face: string) => `/fonts/zh/${slug}-${face}.woff2`
+  const exists = (face: string) =>
+    existsSync(path.join(process.cwd(), 'public', file(face)))
+  if (!exists('regular')) return null
+
+  preload(file('regular'), {
+    as: 'font',
+    type: 'font/woff2',
+    crossOrigin: 'anonymous',
+  })
+  return CHINESE_FACES.filter(({ face }) => exists(face))
     .map(
-      (weight) => `@font-face {
-  font-family: ShudSerifSC;
-  src: url(${file(weight)}) format('woff2');
+      ({ face, family, weight }) => `@font-face {
+  font-family: ${family};
+  src: url(${file(face)}) format('woff2');
   font-weight: ${weight};
   font-display: swap;
 }`,

@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og'
 
-import { OgCard, ogFonts, ogSize } from '@/app/_og'
+import { chineseOgFonts, OgCard, ogFonts, ogSize } from '@/app/_og'
 
 import { getArticleParams } from './params'
 
@@ -28,10 +28,13 @@ export default async function OpenGraphImage(props: {
       author='Shu Ding'
       collection='Thoughts'
       arrow
+      chinese={metadata.chinese}
     />,
     {
       ...ogSize,
-      fonts: ogFonts,
+      fonts: metadata.chinese
+        ? [...ogFonts, ...chineseOgFonts(params.slug)]
+        : ogFonts,
     },
   )
 }
