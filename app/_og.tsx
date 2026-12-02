@@ -131,7 +131,7 @@ function KyotoCard({
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
-        padding: '84px 104px 72px',
+        padding: '76px 104px 112px',
         background: '#fcfcfc',
         fontFamily: 'Kyoto',
       }}
@@ -224,7 +224,7 @@ function FallbackCard({ title, description, arrow, chinese }: OgCardProps) {
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'flex-start',
-        padding: '60px 80px 80px',
+        padding: '60px 80px 112px',
         background: '#f5f7fa',
         fontFamily: 'Inter',
       }}
