@@ -82,7 +82,7 @@ function LogoWithIcon({
 }) {
   return (
     <span
-      className='inline-flex items-center gap-1 whitespace-nowrap select-none text-black overflow-visible align-middle'
+      className='inline-flex items-center gap-1 whitespace-nowrap select-none overflow-visible align-middle'
       title={title}
     >
       {icon ? <span className='shrink-0 min-w-0 -ml-[1px]'>{icon}</span> : null}
@@ -108,7 +108,7 @@ export function AISDK({ height = 24 }) {
       viewBox='0 0 146 40'
       height={height}
       xlinkTitle='AI SDK'
-      className='inline text-black'
+      className='inline'
     >
       <path
         fill='currentColor'
@@ -126,7 +126,7 @@ export function UISDK({ height = 24 }) {
       viewBox='7 3.5 304 84'
       height={height}
       xlinkTitle='UI SDK'
-      className='inline text-black'
+      className='inline'
       fill='none'
     >
       <path
