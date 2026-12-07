@@ -5,7 +5,11 @@ import cn from 'clsx'
 
 import { sign, type SignState } from './actions'
 import type { GuestbookEntry } from './_store'
-import { buttonClassName, formatDate, inputClassName } from './_styles'
+import { formatDate } from './_styles'
+
+// Fields sit flush inside the form's single border, split by hairlines.
+const fieldClassName =
+  'block w-full min-w-0 bg-transparent px-3 py-2 text-sm leading-5 text-rurikon-600 placeholder:text-rurikon-300 outline-none'
 
 export function Guestbook({ entries }: { entries: GuestbookEntry[] }) {
   const [state, formAction, pending] = useActionState<SignState, FormData>(
@@ -16,6 +20,91 @@ export function Guestbook({ entries }: { entries: GuestbookEntry[] }) {
 
   return (
     <div>
+      <form
+        action={formAction}
+        className={cn(
+          'mb-14 overflow-hidden rounded-sm border bg-white transition-colors',
+          state.status === 'error'
+            ? 'border-red-300'
+            : 'border-rurikon-border focus-within:border-rurikon-200',
+        )}
+      >
+        <label className='sr-only' htmlFor='guestbook-message'>
+          Message
+        </label>
+        <textarea
+          id='guestbook-message'
+          name='message'
+          required
+          maxLength={500}
+          rows={3}
+          placeholder='Leave a message…'
+          defaultValue={values?.message}
+          className={cn(
+            fieldClassName,
+            // Grow with the content, from three lines up to 60% of the viewport.
+            'py-2.5 field-sizing-content min-h-[calc(3lh+1.25rem)] max-h-[60vh] resize-none',
+          )}
+        />
+        <div className='flex flex-col sm:flex-row border-t border-rurikon-border divide-y sm:divide-y-0 sm:divide-x divide-rurikon-border'>
+          <label className='sr-only' htmlFor='guestbook-name'>
+            Name
+          </label>
+          <input
+            id='guestbook-name'
+            name='name'
+            maxLength={60}
+            autoComplete='name'
+            placeholder='Name (optional)'
+            defaultValue={values?.name}
+            className={fieldClassName}
+          />
+          <label className='sr-only' htmlFor='guestbook-email'>
+            Email
+          </label>
+          <input
+            id='guestbook-email'
+            name='email'
+            type='email'
+            maxLength={254}
+            autoComplete='email'
+            placeholder='Email (optional, private)'
+            defaultValue={values?.email}
+            className={fieldClassName}
+          />
+        </div>
+        {/* Honeypot for bots. */}
+        <input
+          name='website'
+          tabIndex={-1}
+          autoComplete='off'
+          aria-hidden
+          className='hidden'
+        />
+        <div className='flex items-center justify-between gap-3 border-t border-rurikon-border bg-rurikon-50/40 pl-3'>
+          <p
+            aria-live='polite'
+            className={cn(
+              'text-xs leading-5',
+              state.status === 'error' ? 'text-red-700' : 'text-rurikon-300',
+            )}
+          >
+            {state.status === 'error'
+              ? state.error
+              : state.status === 'success'
+                ? 'Thanks!'
+                : 'Your email is only visible to me.'}
+          </p>
+          <button
+            type='submit'
+            disabled={pending}
+            className='shrink-0 select-none px-3 py-2 text-sm leading-5 text-rurikon-500 outline-none transition-colors hover:text-rurikon-800 focus-visible:text-rurikon-800 focus-visible:underline underline-offset-4 disabled:text-rurikon-300'
+          >
+            {pending ? 'Sending…' : 'Send'}
+          </button>
+        </div>
+      </form>
+
       {entries.length ? (
         <ul className='flex flex-col gap-7'>
           {entries.map((entry) => (
@@ -40,79 +129,6 @@ export function Guestbook({ entries }: { entries: GuestbookEntry[] }) {
       ) : (
         <p className='text-rurikon-300 font-serif'>No messages.</p>
       )}
-
-      <form action={formAction} className='mt-14 flex flex-col gap-2'>
-        <label className='sr-only' htmlFor='guestbook-message'>
-          Message
-        </label>
-        <textarea
-          id='guestbook-message'
-          name='message'
-          required
-          maxLength={500}
-          rows={3}
-          placeholder='Leave a message…'
-          defaultValue={values?.message}
-          className={cn(
-            inputClassName,
-            // Grow with the content, from two lines up to 60% of the viewport.
-            'field-sizing-content min-h-[calc(2lh+0.5rem+6px)] max-h-[60vh] resize-none',
-          )}
-        />
-        <div className='flex flex-col sm:flex-row gap-2'>
-          <label className='sr-only' htmlFor='guestbook-name'>
-            Name
-          </label>
-          <input
-            id='guestbook-name'
-            name='name'
-            maxLength={60}
-            autoComplete='name'
-            placeholder='Name (optional)'
-            defaultValue={values?.name}
-            className={inputClassName}
-          />
-          <label className='sr-only' htmlFor='guestbook-email'>
-            Email
-          </label>
-          <input
-            id='guestbook-email'
-            name='email'
-            type='email'
-            maxLength={254}
-            autoComplete='email'
-            placeholder='Email (optional, private)'
-            defaultValue={values?.email}
-            className={inputClassName}
-          />
-        </div>
-        {/* Honeypot for bots. */}
-        <input
-          name='website'
-          tabIndex={-1}
-          autoComplete='off'
-          aria-hidden
-          className='hidden'
-        />
-        <div className='flex items-center justify-between gap-3'>
-          <p
-            aria-live='polite'
-            className={cn(
-              'text-sm leading-5',
-              state.status === 'error' ? 'text-red-700' : 'text-rurikon-300',
-            )}
-          >
-            {state.status === 'error'
-              ? state.error
-              : state.status === 'success'
-                ? 'Thanks!'
-                : 'Your email is only visible to me.'}
-          </p>
-          <button type='submit' disabled={pending} className={buttonClassName}>
-            {pending ? 'Sending…' : 'Send'}
-          </button>
-        </div>
-      </form>
     </div>
   )
 }

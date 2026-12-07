@@ -5,11 +5,6 @@ export const controlClassName = cn(
   'outline-none focus-visible:border-rurikon-200 transition-colors',
 )
 
-export const inputClassName = cn(
-  controlClassName,
-  'block w-full text-rurikon-600 placeholder:text-rurikon-300 focus:border-rurikon-200',
-)
-
 export const buttonClassName = cn(
   controlClassName,
   'shrink-0 text-rurikon-500 hover:border-rurikon-400 hover:text-rurikon-700 disabled:border-rurikon-border disabled:text-rurikon-300 py-1 px-3 select-none',
