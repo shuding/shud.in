@@ -11,6 +11,7 @@ import path from 'path'
 import 'katex/dist/katex.min.css'
 
 import Navbar from '@/components/navbar'
+import { Water } from '@/components/underwater'
 import { AUTHOR, SITE } from './_site'
 import './globals.css'
 
@@ -235,6 +236,8 @@ export default function RootLayout({
           </main>
         </div>
         <Analytics />
+        {/* Under water from visiting the Water post until a hard reload. */}
+        <Water />
         {/* Who the site is about, for search engines and agents. */}
         <script
           type='application/ld+json'

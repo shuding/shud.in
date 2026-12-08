@@ -1,0 +1,120 @@
+export const metadata = {
+  title: 'Water',
+  date: '2026.12.07',
+  description: 'This site is under water now. How a live web page gets waves, caustics, shadows and koi.',
+  draft: true,
+}
+
+import { SubmergeToggle, WaterInput } from '@/components/underwater'
+
+# Water
+
+If you’re reading this in a browser with WebGL2, this whole site is now under water. It isn’t a video or a screenshot. The page you’re reading is still the real DOM: you can select this sentence, click the links, scroll and tab through it. It’s just seen through a metre of sunlit water, with koi swimming beneath the text.
+
+Move your cursor and it stirs the surface. Click to splash, and the fish nearby bolt. Hold the pointer down (or long-press on a phone) to scatter some food, and the koi will come up for it.
+
+<SubmergeToggle />
+
+It’s still a working page, so here’s a real input to try. Each key you type drops a ripple at the caret, and Enter makes a splash:
+
+<WaterInput />
+
+<div className="framed no-padding">![This page under water: the text bends with the waves, koi swim beneath it, and lotus pads float at the edges.](water-page.jpg "What it looks like in a browser with HTML-in-Canvas.")</div>
+
+All of it is about 38kB gzipped and runs at 60fps on a 2880×1800 screen. I’ll publish it as a library soon. This post is about how it works: how a web page becomes a texture, how the water bends it, and how the fish are made to look alive.
+
+## A Web Page in a Texture
+
+To refract a page, the shader needs the page as a texture. For years the only ways to get one were hacks: rasterizing the DOM yourself (html2canvas), or SVG `foreignObject`. Both are slow, both are wrong in subtle ways, and neither stays interactive.
+
+HTML-in-Canvas is a new proposal that finally makes this a real API. Children of a `<canvas>` can be laid out and painted like normal elements, and the canvas can draw them:
+
+```js
+canvas.setAttribute('content', 'drawable')
+canvas.append(page)
+
+canvas.addEventListener('paint', () => {
+  gl.texElementSubImage2D(gl.TEXTURE_2D, 0, 0, 0, page)
+  render()
+})
+canvas.requestPaint()
+```
+
+The page lives inside the canvas, so it keeps working. `updateElementGeometry` tells the browser where each element really is on screen, so hit testing, focus and text selection go to the real elements even though what you see is a WebGL output.
+
+To submerge a site, every child of `<body>` is moved into that canvas. `moveBefore()` moves them atomically, so iframes, videos and focus don’t reset. The rest is about keeping the page from noticing:
+
+- **Frameworks own `<body>`.** React portals, toasts and modals append to `<body>` directly. Those calls are redirected into the moved page, so a re-render doesn’t crash or end up outside the water.
+- **The document no longer scrolls.** A new scroller takes over, and `window.scrollY`, `scrollTo()` and `document.scrollingElement` are pointed at it, so scroll-linked code keeps working.
+- **`stop()` puts everything back** exactly where it was.
+
+HTML-in-Canvas isn’t shipped everywhere yet. Without it, the library draws the water as a layer over the page instead: the tint, caustics, fish, shadows and bubbles are all there, but the text itself doesn’t bend.
+
+## The Surface
+
+Everything else depends on one thing: the shape of the water surface, stored as a texture of slopes.
+
+It has two layers. The first is an interactive height field, a shallow-water simulation on a grid of cells a few pixels wide. Every frame, each cell is pulled towards the average of its neighbours, and the difference becomes velocity. That’s enough for ripples to spread, reflect and interfere. The cursor pushes the water along its path as a capsule instead of a series of dots, so a fast stroke leaves one continuous wake. Keystrokes plink at the caret, and fish push the water above them as they swim.
+
+<div className="framed no-padding">![The surface slopes as colors: broad diagonal bands from the wind waves, with small rings of ripples on top.](water-surface.jpg "The surface, as slopes. Red and green are the slope along x and y. The bands are the wind; the rings are ripples from fish and bubbles.")</div>
+
+The second layer is the wind: a spectrum of 24 wave trains. Their wavelengths are spread geometrically from about 40 to 950px, and each one moves at its deep-water speed, so long waves outrun short ones. Two thirds of them run roughly downwind and a slow current drifts the whole field along. That’s why the caustics travel slowly across the page instead of shimmering in place. The rest cross from other directions, which keeps the caustic pattern cellular rather than stripy.
+
+## Caustics, Traced
+
+The bright, wobbly network of light on the bottom of a pool is sunlight focused by the waves. Each bit of the surface acts like a small lens, so where the rays converge it gets brighter, and where they spread it gets darker.
+
+The cheap way to fake caustics is a scrolling noise texture. Here they’re traced instead, the way Evan Wallace’s classic WebGL Water does it. A dense grid of rays (up to 560×560) starts at the surface, gets refracted by Snell’s law, and lands on the page below. Each triangle of the grid is drawn where it lands, carrying the ratio of its original area to its new one:
+
+```glsl
+float a0 = area(dFdx(vOld), dFdy(vOld));
+float a1 = area(dFdx(vNew), dFdy(vNew));
+float light = a0 / a1; // squeezed: brighter, stretched: dimmer
+```
+
+<div className="framed no-padding">![A gray image of bright, wavy lines of light forming a net, with rings where ripples are.](water-caustics.jpg "Only the traced light, without the page.")</div>
+
+The light is traced three times, once per color channel with slightly different refractive indices. At steep ripples the colors split into thin rainbow fringes, which is what real water does at a sharp lens.
+
+Shadows come from the same rays. On its way down, each ray checks whether a fish (or a lotus pad) is in its way at a few depth planes. So a fish’s shadow lands where the *bent* light lands. It sits right beneath a fish near the bottom, and drifts off, softens and wobbles with every wave as the fish rises.
+
+<div className="framed no-padding">![Fish-shaped shadows on white, some sharp and some blurred, with round shadows of lotus pads near the edges.](water-shadows.jpg "Only the shadows. Fish nearer the surface cast softer shadows. The round ones are the lotus pads.")</div>
+
+
+At greater depths there are light shafts too. Looking straight down through the water, every point of the column above the page is lit by the same focused light, shifted towards the sun the higher it is. Summing those samples smears the caustic net into faint rays that slant with the sun, and the fishes’ shadows cut dark lanes through them.
+
+## Looking Down
+
+The page is the floor of the pool. To draw it, each pixel’s view ray is refracted through the same surface, and the page texture is sampled where the ray hits. Only the *difference* from a flat surface is applied, so when the water is calm, the text stays exactly where its hit-test boxes are, and clicking still lands on the right word.
+
+On top of that, the water has a fixed, very light blue tint. The surface reflects the sky by Fresnel’s law, which is weak looking straight down and stronger towards the edges. Sun glints come from the broad highlight of the waves, broken into brief sparkles by ripples too small to simulate.
+
+## Making Fish Look Alive
+
+I rewrote the fish many times. Each version looked fine at a glance and fake up close, and every fix taught me where the fakeness was.
+
+**Motion first.** Real fish don’t swim at a constant speed. They swim in bursts and glides: a few tail beats, then a coast with the tail held still. Each fish picks a destination ahead of itself, so it swims in long arcs instead of circling. Turns are a spring on the heading, limited by speed, because a fish turns while swimming, not on the spot. The body bends into the turn and banks. The pectoral fins tuck in for a sprint, flare to brake, and scull in a hover. A sudden scare fires a C-start, the reflex where the body snaps into a C and flicks away.
+
+**Then the body.** Each fish is a strip of triangles bent by a traveling wave along its spine. The tail fin lags behind the body wave, so it trails and cups. Everything else is drawn per pixel: the outline, the fins and their rays, the eyes, the scales.
+
+**Then light.** The fish are lit with the same physically based model games use (GGX specular, height-correlated visibility, energy compensation), plus a clear coat for the wet mucus on the skin. Under water, the environment isn’t a sky. Looking up, a fish sees the sky squeezed into a cone of about 97°, called Snell’s window. Outside that cone the surface is a mirror that reflects the floor. That environment is precomputed once on the CPU (it takes about 20ms) into a tiny lookup table, prefiltered for every roughness. The sun is refracted through the actual wave above each pixel, so highlights swim across a fish’s back as waves pass over it.
+
+**Then skin.** This was the last piece, and the one that made them stop looking like 3D models. Smooth color under a perfect clear coat reads as plastic. Real koi skin is built from overlapping scales, each tucked under the one in front, so only its rounded back edge shows. Each scale casts a thin shadow on the one behind it. The color patches step along the scales instead of following a smooth noise contour, and the red piles up at the back edge of each scale. Add a fine grain of pigment cells, a row of lateral-line pores, and a mucus coat that’s wetter in some places than others. Then the glints break up across the scales, the way they do on a real fish.
+
+<div className="framed no-padding">![Two koi seen from above with visible overlapping scales: a red and white kohaku, and below it a butterfly koi with long, translucent veil fins.](water-koi.jpg "A kohaku, and a butterfly koi below it.")</div>
+
+Most of the koi are kohaku, with red patches on white. Some are tancho, with one red crown, or sanke, with small black marks. A few are metallic ogon. About a third of them are long-finned butterfly koi, whose veil-like fins keep rippling after each stroke.
+
+## The Pond
+
+A few sacred lotus pads float at the edges. They started out sliding with the waves, and they shook. Each pad was riding the ripples it made itself.
+
+Now each pad is a rigid disc that moves only by drag against the water under it. The water’s velocity is sampled at several points across the pad. When it differs from one side to the other, the pad turns, so a cursor sweeping past one edge spins it, the way a real one would. Pads bump into each other with friction, so a glancing hit sets both spinning. Each is held loosely by its stalk. In the other direction, a pad pins the surface under it, so ripples die out beneath it and the water around it is calmer.
+
+Now and then a koi swims up under a pad and nibbles at its edge, which nudges it. When you hold to feed, each pellet falls in with a small plink, floats for a moment, then soaks through and sinks. It drifts with the current and fades with depth. The koi chase each pellet at whatever depth it has sunk to. Koi feed by suction, so a pellet is only swallowed once it reaches the lips. A koi taking food at the surface leaves a small pop in the water.
+
+## Why
+
+None of this is useful, and I don’t think it has to be. The web is the most interesting canvas we have: a living document that anyone can read, select, click and change. New APIs like HTML-in-Canvas mean we can finally *render* that canvas, not only lay it out. A water shader is the most obvious thing to try. I hope people try much stranger ones.
+
+The water follows you around the site until you reload the page. To leave it sooner, press <kbd>W</kbd> anywhere on the site, or use the switch above. <kbd>W</kbd> brings the water back, too.
