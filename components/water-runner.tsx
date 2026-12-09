@@ -3,9 +3,9 @@
 import { useEffect } from 'react'
 
 import { start, type UnderwaterController } from '@/lib/underwater/underwater.js'
-import { setSubmerged } from './underwater-state'
+import { setSubmerged, setWaterReady } from './underwater-state'
 
-// Loaded lazily by <Water />, together with the library (~38 kB gzipped),
+// Loaded lazily by <Water />, together with the library (~41 kB gzipped),
 // only once the site is actually submerged.
 export default function WaterRunner() {
   useEffect(() => {
@@ -17,6 +17,10 @@ export default function WaterRunner() {
       if (cancelled) return
       try {
         ctrl = start({ plants: 1 })
+        // The first frame is drawn on the next animation frame.
+        requestAnimationFrame(() => {
+          if (!cancelled) setWaterReady(true)
+        })
       } catch (e) {
         // No WebGL2, or the context was refused: just stay dry.
         console.error(e)
@@ -26,6 +30,7 @@ export default function WaterRunner() {
     return () => {
       cancelled = true
       ctrl?.stop()
+      setWaterReady(false)
     }
   }, [])
   return null

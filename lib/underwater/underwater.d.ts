@@ -12,6 +12,7 @@ export interface WaterParams {
   rippleSpeed: number
   ripples: number
   dispersion: number
+  bloom: number
 }
 
 export interface UnderwaterOptions extends Partial<WaterParams> {
