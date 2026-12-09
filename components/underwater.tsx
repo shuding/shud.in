@@ -3,7 +3,12 @@
 import dynamic from 'next/dynamic'
 import { Suspense, useEffect, useState } from 'react'
 
-import { getSubmerged, setSubmerged, useSubmerged } from './underwater-state'
+import {
+  getSubmerged,
+  setSubmerged,
+  useSubmerged,
+  useWaterLoading,
+} from './underwater-state'
 
 // The runner and the library are only downloaded once the site is
 // actually submerged.
@@ -43,6 +48,7 @@ function isTyping(target: EventTarget | null) {
  */
 export function Water() {
   const on = useSubmerged()
+  const loading = useWaterLoading()
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -58,11 +64,25 @@ export function Water() {
   // Its own (empty) Suspense boundary: while the chunk downloads, the lazy
   // runner suspends, and without one React would fall back to a boundary
   // further up and blank the whole page for a few frames.
-  return on ? (
-    <Suspense fallback={null}>
-      <WaterRunner />
-    </Suspense>
-  ) : null
+  return (
+    <>
+      {on ? (
+        <Suspense fallback={null}>
+          <WaterRunner />
+        </Suspense>
+      ) : null}
+      {/* Until the first frame. It fades in after a beat (see globals.css),
+          so a quick start shows nothing. */}
+      {loading ? (
+        <p
+          role='status'
+          className='water-hint fixed bottom-6 right-6 sm:bottom-10 sm:right-10 md:bottom-14 md:right-14 z-50 pointer-events-none select-none font-serif text-sm text-rurikon-400'
+        >
+          Submerging…
+        </p>
+      ) : null}
+    </>
+  )
 }
 
 /** In the post: floods the site (unless you prefer reduced motion), and offers the switch. */

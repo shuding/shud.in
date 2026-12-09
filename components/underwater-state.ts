@@ -33,3 +33,20 @@ export function useSubmerged() {
     () => false,
   )
 }
+
+// Whether the water is drawing yet. The library downloads on the first W and
+// takes a moment to start, so <Water /> shows a hint until the first frame.
+let ready = false
+
+export function setWaterReady(value: boolean) {
+  ready = value
+  listeners.forEach((l) => l())
+}
+
+export function useWaterLoading() {
+  return useSyncExternalStore(
+    subscribe,
+    () => state === true && !ready,
+    () => false,
+  )
+}

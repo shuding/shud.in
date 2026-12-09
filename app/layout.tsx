@@ -1,9 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Analytics } from '@vercel/analytics/next'
 
-// @ts-expect-error types are not available yet?
-import { ViewTransition } from 'react'
-
 import cn from 'clsx'
 import { existsSync, readFileSync } from 'fs'
 import localFont from 'next/font/local'
@@ -11,6 +8,7 @@ import path from 'path'
 import 'katex/dist/katex.min.css'
 
 import Navbar from '@/components/navbar'
+import { PageTransition } from '@/components/page-transition'
 import { Water } from '@/components/underwater'
 import { AUTHOR, SITE } from './_site'
 import './globals.css'
@@ -190,7 +188,14 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang='en' className='overflow-x-hidden touch-manipulation'>
+    <html
+      lang='en'
+      className='overflow-x-hidden touch-manipulation'
+      // Keeps the root in page transitions. Otherwise React drops it (inline
+      // `none`) when only the page changed, and Safari then paints the
+      // entering page live under the overlay, skipping its fade in.
+      style={{ viewTransitionName: 'root' }}
+    >
       <head>
         {kyoto ? (
           <>
@@ -228,11 +233,11 @@ export default function RootLayout({
           <Navbar />
           <main className='relative flex-1 max-w-2xl [contain:inline-size]'>
             <div className='absolute w-full h-px opacity-50 bg-rurikon-border right-0 mobile:right-auto mobile:left-0 mobile:w-px mobile:h-full mobile:opacity-100 mix-blend-multiply' />
-            <ViewTransition name='crossfade'>
+            <PageTransition>
               <article className='pl-0 pt-6 mobile:pt-0 mobile:pl-6 sm:pl-10 md:pl-14'>
                 {children}
               </article>
-            </ViewTransition>
+            </PageTransition>
           </main>
         </div>
         <Analytics />
