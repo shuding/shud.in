@@ -85,6 +85,9 @@ function LazyVideo({ item }: { item: Item }) {
       ref={ref}
       src={item.url}
       poster={item.poster}
+      // Requested with CORS, so the water (HTML-in-Canvas) can draw it:
+      // cross-origin media without it is left out of the page's snapshot.
+      crossOrigin='anonymous'
       aria-label={item.alt}
       width={item.width}
       height={item.height}
