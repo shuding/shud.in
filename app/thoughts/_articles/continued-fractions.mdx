@@ -1,0 +1,236 @@
+import { Game, Level } from './continued-fractions-game'
+import { Fractions, Orders } from './continued-fractions-figures'
+import { SelfReference } from './continued-fractions-self'
+
+export const metadata = {
+  title: 'A Game About Continued Fractions',
+  date: '2026.12.26',
+  description: 'A sokoban where every box is a piece of a continued fraction.',
+  draft: true,
+}
+
+# A Game About Continued Fractions
+
+_Vinculum_ is a small game I made, named after the bar in a fraction. You can play it in this post. But first, the fractions.
+
+## Fractions all the way down
+
+Take a number and set aside its whole part. Flip what’s left upside down, and do it again:
+
+<BlockMath math="\frac{10}{7} \,=\, 1 + \frac{3}{7} \,=\, 1 + \cfrac{1}{2 + \cfrac{1}{3}}" />
+
+This is a [continued fraction](https://en.wikipedia.org/wiki/Continued_fraction). For an ordinary fraction like 10/7 it ends. For an irrational number it never does, and that’s when it gets interesting.
+
+Take the golden ratio <InlineMath math="\varphi" /> (1.61803…), <InlineMath math="\sqrt{2}" /> (1.41421…) and <InlineMath math="e" /> (2.71828…). Their digits look like noise. Their fractions don’t:
+
+<Fractions />
+
+<InlineMath math="\varphi" /> is nothing but 1s. <InlineMath math="\sqrt{2}" /> is a 1, then 2s forever. <InlineMath math="e" /> never repeats, but it still follows a rule: 2, 4, 6, 8 and so on, with two 1s in between.
+
+If you stop at some layer and throw away the rest, you get an ordinary fraction that’s close. For <InlineMath math="\varphi" /> those are 1, 2, 3/2, 5/3, 8/5, ratios of neighboring Fibonacci numbers. A bigger number in a layer gets you closer faster, and <InlineMath math="\varphi" /> has nothing but 1s. That’s why it’s sometimes called the most irrational number: it’s the hardest one to pin down with fractions.
+
+## A box is a fraction
+
+In [Patrick’s Parabox](https://www.patricksparabox.com), a [sokoban](https://en.wikipedia.org/wiki/Sokoban) by Patrick Traynor, boxes are rooms. You can push a box into another box, and sometimes into itself. Continued fractions are built the same way: a number plus one over something, where the something is again a number plus one over something.
+
+So I made the something a room. Every box is a number plus one over whatever is inside it:
+
+<Level name='Inside'>
+  Use the arrow keys, or swipe on the board. Push the 2 into the box. White blocks are plain numbers. A dashed question mark is an empty slot.
+</Level>
+
+A box has two doors, on the right and at the bottom, because that’s where a denominator goes. This means a row of boxes already reads as a fraction. Shove it against a wall and it folds up into one:
+
+<Level name='Line up'>
+  Make 10/7, the fraction from the beginning.
+</Level>
+
+Order matters. The same three numbers fold up in six ways, and no two are worth the same:
+
+<Orders />
+
+The outer number picks the neighborhood. If it’s a 3, you land between 3 and 4, whatever you put inside. The rest only moves you around in there, and it moves you backwards: a bigger number in the slot makes the box worth _less_. In every pair above, the one with the bigger number in the middle is the smaller fraction.
+
+So the first question in a level is what goes on the outside. The second is what to do about a number you don’t have:
+
+<Level name='Reversed'>
+  There’s no 3 here. Make one.
+</Level>
+
+<InlineMath math="2 + 1/1" /> is 3. Every ordinary fraction can be spelled in two ways like this, one that ends in a 1 and one that doesn’t. Even 10/7 is 1, 2, 3 or 1, 2, 2, 1. When a piece is missing, try the other spelling.
+
+The third question is how to undo it. A slot only takes one box, so when the wrong thing is in there, you have to go in and get it out:
+
+<Level name='Full'>
+  Make 1, 3, 2, from the outside in. The 2 is in the wrong box.
+</Level>
+
+You walk through the door, get behind the 2, and push. On paper, taking a fraction apart is one more line of algebra. Here it’s a place you have to go.
+
+## A box inside itself
+
+The dashed box below is a ghost. It isn’t a copy of the other box. It _is_ the other box. So what happens when you push it in?
+
+<Level name='Itself'>
+  The camera falls through the box when you solve it. Watch the numbers.
+</Level>
+
+The box is now inside itself. So what’s in the slot is the whole box, and that one has a slot too, with the whole box in it:
+
+<SelfReference>
+  Click to watch it again.
+</SelfReference>
+
+Nothing but 1s, all the way down. That’s <InlineMath math="\varphi" />, an infinite fraction in three moves, and the numbers you saw while the camera was falling are the Fibonacci ratios from before.
+
+For <InlineMath math="\sqrt{2}" />, only the 2s repeat, so the loop can’t go all the way around:
+
+<Level name='Root'>
+  A 1 on the outside, then 2s forever.
+</Level>
+
+The 2 goes inside itself, and that loop is worth <InlineMath math="1 + \sqrt{2}" />. Put it in the 1, and what comes out is <InlineMath math="\sqrt{2}" />. If the ghost belonged to the 1 instead, the layers would go 1, 2, 1, 2, and you’d get <InlineMath math="(1 + \sqrt{3})/2" />. With a loop, it’s not only about which numbers you have. It’s about where it closes.
+
+But if a ghost really _is_ the other box, it has to be more than a way to make loops. Whatever you put in the ghost should end up in the box, wherever that is:
+
+<Level name='At a distance'>
+  The box is walled in. Its ghost isn’t.
+</Level>
+
+And if you walk into the ghost, you should walk out of the box. You do, but only that way around. The box is a real place on the board. The ghost is just another way in.
+
+<Level name='Two rooms'>
+  <InlineMath math="\sqrt{2}" /> again, but the 1 is in the other room.
+</Level>
+
+This one uses everything a ghost can do: one closes the loop, and the other is a slot first and a door after. The door is one-way, so the order is the puzzle. Leave too early and your 2 stays behind, with no way back to it.
+
+What about <InlineMath math="e" />? Its layers never repeat, so no loop can build it. Euler and Lagrange proved that loops give you [exactly the irrational roots of quadratic equations](https://mathworld.wolfram.com/LagrangesContinuedFractionTheorem.html) with whole-number coefficients, and nothing else. The last level in the game gets to <InlineMath math="e" /> anyway, with a box that grows every time you pass through it.
+
+## Gates
+
+A gate only lets a box through if its value fits. A 3 can’t pass a gate that says _less than 2_. But <InlineMath math="1 + 1/3" /> can.
+
+<Level name='Smuggler'>
+  The 3 has to end up on the other side, alone.
+</Level>
+
+The 3 never changed. What changed is how much it’s worth from the outside.
+
+That works in the other direction, too. This gate wants _more_ than 8/5, and what you need on the other side is only 3/2:
+
+<Level name='Disguise'>
+  A 1, its ghost, and a 2 that’s already across.
+</Level>
+
+There’s only one thing you can build on the left, and it’s <InlineMath math="\varphi" />. 1.618 is just enough to clear 1.6. So you make an infinite fraction to get through a door, and on the other side you take it apart, because all you wanted was the 1.
+
+Two gates in a row leave a window:
+
+<Level name='Squeeze'>
+  More than 3/2, then less than 2. You need the 2 by itself on the other side.
+</Level>
+
+With two 1s and a 2, there are only three values you can make: 2, 3/2 and 5/3. The gates are set to exactly the two that don’t work. A lone 2 is stopped by the second gate, and one 1 around it is stopped by the first. It takes both.
+
+Until I added gates, most levels were arithmetic followed by pushing: work out the fraction, then assemble it. With a gate, the answer isn’t the hard part anymore. You can see the 3 and you can see where it goes. Now the same blocks have to be worth different things at different moments, and the best levels in the game all come from that one sentence.
+
+## Almost 2
+
+An earlier version treated an empty slot as nothing, so an empty 1-box was worth 1. It was convenient, and it was confusing. There was a visible hole in the fraction, and the game pretended there wasn’t.
+
+Now an empty slot has no value at all, and there’s a block for the case I had been hiding: <InlineMath math="\infty" />. One over infinity is as good as zero, so a 2-box with <InlineMath math="\infty" /> inside is worth 2.
+
+I just wouldn’t write an equals sign. Put a 10 in that box, then a 1,000, then a million. It gets as close to 2 as you like, but always from above. A goal doesn’t care about that. A gate can tell.
+
+<Level name='Hair over'>
+  It has to be more than 2 at the gate, and 2 at the goal.
+</Level>
+
+Then the part I like most. Put the same <InlineMath math="\infty" /> one level deeper, and it lands on the other side:
+
+<BlockMath math="1 + \cfrac{1}{1 + \cfrac{1}{\infty}} \,\approx\, 2" />
+
+The inner box is just over 1. One over that is just _under_ 1. So this 2 comes from below.
+
+<Level name='Hair under'>
+  Less than 2 at the gate, and still 2 at the goal.
+</Level>
+
+Every continued fraction flips like this. Look at the golden ratio again, layer by layer: 1 is too small, 2 is too big, 3/2 is too small, 5/3 is too big. It closes in from both sides, one level at a time.
+
+I didn’t design that rule. It was already in the fraction, and the gate made it something you can bump into.
+
+So depth is a switch. Here are three blocks and two gates that want opposite things. The 0-box is new, but it’s not a special case: 0 plus one over something just turns that something upside down.
+
+<Level name='Both sides'>
+  More than 1 to get out, less than 1 to get back in. At 49 moves, it’s the longest level in the game.
+</Level>
+
+It looks like a level about being just over and just under 1. But you can’t leave the 0 behind, and it only fits through the first gate inside the 1:
+
+<BlockMath math="1 + \cfrac{1}{0 + \cfrac{1}{\infty}} \,=\, \infty \qquad\qquad 0 + \cfrac{1}{1 + \cfrac{1}{\infty}} \,\approx\, 1" />
+
+You go out as the biggest number there is. Then you swap the outer two, and the same three blocks come back as a hair less than 1.
+
+## Upside down
+
+What if the fraction grows on top of the bar instead? Here’s a box that is 1 plus _half_ of whatever is inside. The slot moved up, so its door did too.
+
+It isn’t strictly a continued fraction. It’s an [ascending](https://en.wikipedia.org/wiki/Engel_expansion#Engel_expansions,_continued_fractions,_and_Fibonacci) one, and Fibonacci was already writing those 800 years ago.
+
+Whatever you put in, it takes you halfway to 2. From 1, that’s 3/2. Then 7/4:
+
+<Level name='Halfway'>
+  Two halves and a 1. They stack upwards now.
+</Level>
+
+You never quite get there, and if you start at 2, you never leave. So what if you put the box inside itself?
+
+<Level name='Forever'>
+  Each layer goes half of the way that’s left: 1, 3/2, 7/4, 15/8.
+</Level>
+
+The golden ratio closes in from both sides. This one only climbs. Every copy sits over a 2, so each one counts for half as much as the one around it:
+
+<SelfReference kind='half'>
+  Click to watch it again.
+</SelfReference>
+
+Open it up, and it’s an infinite sum:
+
+<BlockMath math="1 + \frac{1}{2} + \frac{1}{4} + \frac{1}{8} + \cdots \,=\, 2" />
+
+Only climbing has a consequence at the gates. One over something flips which side you’re on. Half of something doesn’t:
+
+<Level name='Same side'>
+  More than 3/2 at the gate, and 3/2 at the goal.
+</Level>
+
+The 1 with <InlineMath math="\infty" /> inside is just over 1, and half of just over is still just over. The other way around doesn’t work: put the <InlineMath math="\infty" /> in the half box first, and half of infinity is still infinity.
+
+## The whole thing
+
+There are 30 levels. A small solver checks that each one is possible, but it can’t tell me which ones are fun.
+
+<Game />
+
+If you only try one more, make it the last one. That’s the one that makes <InlineMath math="e" />.
+
+---
+
+_Vinculum_ is Latin for a bond, or a chain.
+
+## Appendix: More Boxes
+
+A box could hold any rule with a slot in it. None of these are in the game. They’re just ideas.
+
+- **A door that does calculus.** The blocks are curves. Push one through to the right and it becomes its slope. Push it back and it becomes its area. A slope knows how steep a curve is but not how high, so a round trip loses the height. That’s the constant everyone forgets, as a puzzle.
+
+- **A box that builds a curve.** It’s worth 1 plus the area of whatever is inside. Put it inside itself, and every layer adds one more piece of a Taylor series: <InlineMath math="1 + x + \frac{x^2}{2} + \frac{x^3}{6} + \cdots" />, which is <InlineMath math="e^x" />. The golden ratio is the number its box leaves alone. This is the _function_ its box leaves alone.
+
+- **Two boxes that make a wave.** One is the area of the other. The other is 1 minus the area of the first. Close the loop, and they turn into sine and cosine.
+
+- **A box with two slots.** It takes the average of what’s in one slot and 2 divided by what’s in the other. Put its ghost in both, and you get 1, 3/2, 17/12, 577/408. That’s [Newton’s method](https://en.wikipedia.org/wiki/Newton%27s_method), and it’s already within a few millionths of <InlineMath math="\sqrt{2}" />.
+
+- **A box that might explode.** It squares what’s inside and adds a number. Put it inside itself, and for some numbers it stays small forever, while for others it runs off to infinity. The map of which is which is the [Mandelbrot set](https://en.wikipedia.org/wiki/Mandelbrot_set).

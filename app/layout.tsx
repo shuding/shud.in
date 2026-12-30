@@ -98,7 +98,8 @@ const monoExt = localFont({
   declarations: [
     {
       prop: 'unicode-range',
-      value: 'U+00A1-017F, U+03BB, U+03C0, U+03C3, U+2192',
+      value:
+        'U+00A1-017F, U+02E3, U+03A3, U+03B5, U+03BB, U+03C0, U+03C3, U+03C6, U+2032, U+2074-2078, U+207B, U+2190, U+2192, U+2212, U+221A, U+221E, U+222B, U+2248, U+22F1, U+2423',
     },
   ],
 })
