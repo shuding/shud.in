@@ -65,7 +65,7 @@ LATIN_EXT_A = set(range(0x100, 0x180))
 
 def site_characters():
     chars = set()
-    patterns = ['app/**/*.mdx', 'app/**/*.tsx', 'app/**/*.ts', 'components/**/*.tsx', 'mdx-components.tsx']
+    patterns = ['app/**/*.mdx', 'app/**/*.tsx', 'app/**/*.ts', 'components/**/*.tsx', 'mdx-components.tsx', 'lib/vinculum/*.js']
     for pattern in patterns:
         for path in glob.glob(os.path.join(ROOT, pattern), recursive=True):
             with open(path, encoding='utf-8') as f:
